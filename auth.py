@@ -1,5 +1,5 @@
 """
-auth.py - 2: register and log in from the terminal.
+auth.py - 2: Register and log in from the terminal.
 
 Passwords are hashed with bcrypt. Users are kept in DATA/users.txt, one per line: username,hash
 
