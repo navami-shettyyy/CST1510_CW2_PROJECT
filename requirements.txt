@@ -1,0 +1,9 @@
+requests
+pandas
+bcrypt
+streamlit
+openai
+pytest
+
+ipykernel
+matplotlib
