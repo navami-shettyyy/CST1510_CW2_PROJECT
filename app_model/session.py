@@ -1,4 +1,3 @@
-
 """
 session.py - 4: Remember who is logged in. (st.session_state survives page reruns.)
 """
@@ -27,6 +26,11 @@ def log_out():
     st.session_state["logged_in"] = False
     st.session_state["username"] = ""
     st.session_state["role"] = ""
+    
+    # Clear all three chats before someone else logs in.
+    st.session_state["aids_chat"] = []
+    st.session_state["cybersecurity_chat"] = []
+    st.session_state["it_chat"] = []
 
 def require_login():
     """Stop the page if the user is not logged in. Added at the top of every page that needs a login. Logged out? The page stops here."""

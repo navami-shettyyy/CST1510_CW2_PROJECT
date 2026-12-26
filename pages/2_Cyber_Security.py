@@ -10,6 +10,7 @@ from app_model.db import connect_database
 from app_model.cybersecurity_records import count_records, get_all_records, get_columns, search_records
 from app_model.cybersecurity_records import add_record, update_record, delete_record
 from app_model.session import require_login
+from app_model.ai import AI_PROVIDER, find_api_key, ask_ai
 
 # ----- Page Settings -----
 
@@ -34,7 +35,7 @@ try:
     columns = get_columns(conn)
 except sqlite3.OperationalError:    # The cybersecurity table does not exist yet.
     conn.close()
-    st.info("Could not read the cybersecurity table. The database has no data yet. Check the databse.")
+    st.info("Could not read the cybersecurity table. The database has no data yet. Check the database.")
     st.stop()
 
 # ----- Column Selections and Settings -----
@@ -44,6 +45,14 @@ text_columns = ["status", "service", "device", "account"]
 number_columns = ["failed_logins"]
 minimum = 0
 highlight = "Active Incident"
+
+# ----- AI Settings -----
+
+chat = "cybersecurity_chat"
+example = "How many login records are Suspicious?"
+expert = ("You are a Cyber Security expert assistant explaining simulated login logs. "
+          "Each row counts failed logins in 10 minutes. "
+          "0 to 2 is Normal, 3 to 4 is Suspicious and 5 or more is an Active Incident.")
 
 # ----- Record Classification -----
 
@@ -61,7 +70,7 @@ st.title("Cyber Security")
 
 # ----- Tabs -----
 
-home_tab, data_tab, dashboard_tab, manage_tab = st.tabs(["Home", "Data", "Dashboard", "Manage"])
+home_tab, data_tab, dashboard_tab, manage_tab, ai_tab = st.tabs(["Home", "Data", "Dashboard", "Manage", "Ask AI"])
 
 # ----- Home Tab -----
 
@@ -190,3 +199,57 @@ with dashboard_tab:
     
         st.subheader(f"Every row: {value}")
         st.line_chart(chart[value].reset_index(drop=True))
+
+# ----- Ask AI Tab: Chat With An AI About Your Data.-----
+
+with ai_tab:
+    st.subheader("Ask AI about this dataset.")
+    st.write("Try asking: ", example)
+    st.caption(f"Provider: {AI_PROVIDER}")
+    st.caption(f"{AI_PROVIDER} receives a summary of all rows, 5 sample rows and this chat.")
+
+    api_key = find_api_key()
+    if not api_key or api_key == "paste-your-key-here":
+        st.info("This page needs an API key. Add AI_API_KEY to .streamlit/secrets.toml and restart Streamlit.\n\n"
+                "1. Get a free key at console.groq.com (or use an OpenAI key).\n"
+                "2. Copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml`.\n"
+                "3. Paste your key in it, then restart the app.")
+
+    elif df.empty:
+        st.info("The database/table is empty. Add a record in Manage first.")
+
+    else:
+
+        # Create an empty conversation and keep a separate chat history for this domain.
+        if chat not in st.session_state:
+            st.session_state[chat] = []
+
+        # Display previous messages.
+        for message in st.session_state[chat]:
+            with st.chat_message(message["role"]):
+                st.write(message["content"])
+
+        # Get the user's question.
+        question = st.chat_input("Ask a question about the data")
+
+        if question:
+
+            with st.chat_message("user"):
+                st.write(question)
+
+            # Send the question to the AI.
+            with st.spinner("Thinking..."):
+                answer = ask_ai(question, df, api_key, st.session_state[chat], expert=expert)
+
+            # Display the AI's answer.
+            with st.chat_message("assistant"):
+                st.write(answer)
+
+            # Save the question and answer in the conversation.
+            st.session_state[chat] += [{"role": "user", "content": question},
+                                       {"role": "assistant", "content": answer},]
+
+        # Clear this domain's conversation.
+        if st.session_state[chat] and st.button("Clear chat"):
+            st.session_state[chat] = []
+            st.rerun()

@@ -1,14 +1,16 @@
 """
 main.py - 4: The main page. Register and log in here.
-
+Creates the database and loads the 3 CSV datasets if the database does not exist yet.
 Run it:  streamlit run main.py
 """
 
 # ----- Imports -----
 
 import streamlit as st
-from app_model.db import connect_database
+from app_model.db import DB_PATH, connect_database
 from app_model.schema import create_user_table
+from app_model import aids_records, cybersecurity_records, it_records
+from fetch_data import ai_ds, cyber_security, it
 from app_model.session import init_session, log_in, log_out
 from app_model.users import get_user, login_user, register_user
 
@@ -19,8 +21,17 @@ init_session()
 
 # ----- Database Connection -----
 
+# Check whether the database exists.
+database_exists = DB_PATH.exists()
+
 conn = connect_database()
 create_user_table(conn)
+
+# Load the 3 datasets if the database is newly created.
+if not database_exists:
+    aids_records.load_csv(conn, ai_ds)
+    cybersecurity_records.load_csv(conn, cyber_security)
+    it_records.load_csv(conn, it)
 
 # ----- Main Page -----
 
@@ -46,7 +57,7 @@ else:
             ok, message = login_user(conn, username, password)
             if ok:
                 user = get_user(conn, username.strip())
-                log_in(user[1], user[3])    # the username and role stored in the database
+                log_in(user[1], user[3])    # The username and role stored in the database.
                 conn.close()
                 st.rerun()
             else:
