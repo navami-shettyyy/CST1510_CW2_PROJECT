@@ -4,6 +4,8 @@
 
 **The Data App working on Streamlit explores 3 datasets under 3 domains. Users can check quality of scores, failed login attempts of simulated logs and missed checks in service readings.**
 
+[Live App](https://navami-cst1510-data-app.streamlit.app)
+
 </div>
 
 ---
